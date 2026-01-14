@@ -1,65 +1,109 @@
-import Image from "next/image";
+'use client'
+import * as React from 'react'
+import { useAddTodoMutation, useDeleteTodoMutation, useEditTodoMutation, useGetTodosQuery } from './services/pokemon'
+import { Button } from "@/components/ui/button"
 
-export default function Home() {
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import './globals.css'
+
+export default function App() {
+  const { data, isError, isLoading } = useGetTodosQuery(undefined)
+  const [deleteTodo] = useDeleteTodoMutation()
+  const [addTodo] = useAddTodoMutation()
+  const [editTodo] = useEditTodoMutation()
+
+  const [name, setName] = React.useState('')
+  const [age, setAge] = React.useState('')
+  const [editName, setEditName] = React.useState('')
+  const [editAge, setEditAge] = React.useState('')
+  const [editId, setEditId] = React.useState<string | null>(null)
+
+  const handleAdd = () => {
+    addTodo({ name, age, status: false })
+    setName('')
+    setAge('')
+  }
+
+  const handleEdit = () => {
+    if (!editId) return
+    editTodo({ id: editId, name: editName, age: editAge })
+  }
+
+  if (isLoading) return <div>Loading...</div>
+  if (isError) return <div>Error</div>
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="App">
+      <div className="flex items-start gap-[10px] flex-col p-[20px]">
+      <Input className='w-[400px]' value={name} onChange={e => setName(e.target.value)} placeholder="Name" />
+      <Input className='w-[400px]' value={age} onChange={e => setAge(e.target.value)} placeholder="Age" />
+      <button onClick={handleAdd} className='px-[20px] py-[10px] dark:text-black dark:hover:text-white bg-white border rounded-[10px] hover:bg-black hover:text-white transition'>Add</button>
+      </div>
+
+
+<div className="flex items-center justify-start gap-[30px] flex-wrap p-[20px]">
+      {data?.map((e: any) => (
+        <div className="border border-gray-400 w-[300px] p-[20px] h-[150px] text-[20px] rounded-[10px]">
+        <div key={e.id}>
+          <h1>Name: {e.name}</h1>
+          <h3 className='text-[16px]'>Age: {e.age}</h3>
+          <div className="flex items-center gap-[10px] mt-[10px]">
+          <button className='text-[16px] px-[10px] py-[5px] rounded-[5px] text-white hover:bg-white border-white hover:border-red-600 hover:text-red-600 hover:border transition bg-red-600' onClick={() => deleteTodo(e.id)}>Delete</button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditId(e.id)
+                  setEditName(e.name)
+                  setEditAge(e.age)
+                }}
+                >
+                Edit
+              </Button>
+            </DialogTrigger>
+
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Edit todo</DialogTitle>
+              </DialogHeader>
+
+              <div className="grid gap-4">
+                <div className="grid gap-3">
+                  <Label>Name</Label>
+                  <Input value={editName} onChange={e => setEditName(e.target.value)} />
+                </div>
+                <div className="grid gap-3">
+                  <Label>Age</Label>
+                  <Input value={editAge} onChange={e => setEditAge(e.target.value)} />
+                </div>
+              </div>
+
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button onClick={handleEdit}>Save</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+                  </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+      </div>
+      ))}
+      </div>
+      </div>
+  )
 }
